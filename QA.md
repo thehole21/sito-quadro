@@ -1,27 +1,25 @@
-# Verifica del rifacimento
+# Verifica JoFa | Studio
 
 GATE: ERROR (the copy (the page showed no <main>, <section> or <h1> to lint); consistency.mjs gave no report (exit 1: Error: Chrome exited early (0)))
 
 ## Esito
 
-- npm run check: superato.
-- npm run build: superato. Avviso dimensione chunk Three.js: circa 556 kB non compressi, 142 kB gzip, caricato separatamente.
-- Screenshot con lo script shoot.mjs della skill usando Edge headless: desktop 1440 e mobile 390. Verificati presenza del WebGL, fasi della lavorazione e impaginazione; corrette le sovrapposizioni iniziali tra testo e quadro confinando il canvas alla sua area.
-- Il controllo layout finale non ha FAIL aperti non derogati.
-- Il controllo automatico consistency e il lint del testo non sono completati: il loro processo Chrome è terminato prematuramente. Il gate quindi NON è dichiarato superato; nessun ulteriore tentativo dopo GATE: ERROR.
-- Non è stata completata una verifica interattiva automatizzata di tutti i controlli, né un test su un telefono fisico.
+- Build di produzione e controllo sintassi superati.
+- Test del server video superati: MIME video/mp4, richieste byte-range e suffisso con confronto dei byte reali, intervallo invalido 416, HEAD senza body.
+- Anteprima desktop 1440 × 900 verificata dal server Node reale con screenshot della pagina intera. WebGL e fasi visibili; nessuna sovrapposizione fra testi e quadro. Video originale avanza fra le schermate con lo scroll.
+- Anteprima mobile 390 × 844 verificata con screenshot; scena senza controlli di modifica e testi separati. La versione finale aumenta leggermente il quadro su mobile.
+- Foto e video aggiuntivi analizzati; ripulita la nuova foto frontale con assistenza IA. Texture del legno da fotogrammetria CC0; ambientazioni giorno/sera derivate dalla medesima immagine; logo JoFa | Studio integrato.
+- Il controllo layout finale non ha FAIL aperti non derogati. Il gate complessivo NON è dichiarato superato: consistency e lint del testo non hanno completato l'avvio di Chrome. Nessun nuovo tentativo dopo GATE: ERROR.
+- Non eseguito un test su telefono fisico, né una verifica automatica completa di ogni pulsante e tastiera.
 
-## Scelte di design e deroghe
+## Deroghe motivate
 
-Pagina prodotto. Nero profondo, Hanken Grotesk, bianco e accenti ripresi dall'opera, quadro al centro. Il brief esplicito richiede una scena 3D e una narrazione lunga controllata dallo scroll: queste indicazioni prevalgono sui limiti generici della skill per siti non tecnologici. Moduli motion e moments copiati senza modifiche; momenti picture-develops e word-highlight.
+1. hero-fold, #opera: il contenitore lungo controlla la sequenza, mentre la scena sticky visibile occupa un viewport; richiesto dal brief.
+2. edge-left, #details p: testo sulla seconda colonna della griglia delle intestazioni.
+3. edge-left, #atelier p: stessa seconda colonna e allineamento.
+4. edge-left, valore Profili sovrapposti: terza colonna della griglia delle specifiche.
+5. sparse, .motion-study: il video occupa un viewport visibile sticky, controllato da due viewport di scorrimento. Non è un vuoto nella pagina visibile.
 
-Quattro segnalazioni layout derogate:
+## Limiti
 
-1. hero-fold, #opera: il contenitore lungo alimenta la sequenza, mentre la scena sticky visibile occupa un viewport; richiesto dal brief.
-2. edge-left, #details p: testo sulla seconda colonna della griglia condivisa delle intestazioni.
-3. edge-left, #atelier p: stessa seconda colonna, con identico allineamento.
-4. edge-left, valore Profili sovrapposti: terza colonna della griglia delle specifiche, allineata alla sua etichetta.
-
-## Limiti del prodotto
-
-La ricostruzione deriva dalle fotografie autentiche e non da una scansione metrica. Spessori e passaggi di lavorazione sono illustrativi. Brand provvisorio STRATI; nessun contatto pubblico configurato, quindi la richiesta viene soltanto copiata. Nessuna pubblicazione Vercel eseguita.
+Profondità e passaggi sono ricostruzioni visive, non misure tecniche. Il ritocco IA riduce riflessi e compressione; le foto di dettaglio e il video rimangono il riferimento del prodotto reale. Il film è limitato ai primi 12 secondi per escludere la rotazione finale della ripresa. Recapiti non ancora configurati: la richiesta viene soltanto copiata. Nessuna pubblicazione Vercel eseguita.

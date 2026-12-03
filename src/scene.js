@@ -1,110 +1,81 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-
-const clamp=THREE.MathUtils.clamp,lerp=THREE.MathUtils.lerp;
-const ease=t=>t*t*(3-2*t);
+const clamp=THREE.MathUtils.clamp,lerp=THREE.MathUtils.lerp,ease=t=>t*t*(3-2*t);
 const beats=[
-  {a:0,e:.04,z:1,spread:0,paint:1,frame:1,cut:1,x:0},
-  {a:.72,e:.18,z:1.04,spread:0,paint:1,frame:1,cut:1,x:0},
-  {a:-.24,e:.04,z:1.85,spread:0,paint:1,frame:1,cut:1,x:.65},
-  {a:-.12,e:.08,z:.94,spread:0,paint:0,frame:0,cut:0,x:0},
-  {a:.50,e:.40,z:.86,spread:1,paint:0,frame:0,cut:1,x:0},
-  {a:-.12,e:.10,z:1,spread:0,paint:.02,frame:0,cut:1,x:0},
-  {a:.10,e:.05,z:1,spread:0,paint:1,frame:0,cut:1,x:0},
-  {a:0,e:0,z:1,spread:0,paint:1,frame:1,cut:1,x:0},
+ {a:0,e:0,z:1,paint:1,frame:1,carve:1,x:0},
+ {a:.25,e:.06,z:1.04,paint:1,frame:1,carve:1,x:0},
+ {a:-.12,e:.03,z:1.18,paint:1,frame:1,carve:1,x:.12},
+ {a:-.08,e:.05,z:.96,paint:0,frame:0,carve:0,x:0},
+ {a:.19,e:.10,z:1,paint:0,frame:0,carve:.65,x:0},
+ {a:-.10,e:.05,z:1.02,paint:0,frame:0,carve:1,x:0},
+ {a:.10,e:.02,z:1.02,paint:1,frame:0,carve:1,x:0},
+ {a:0,e:0,z:1,paint:1,frame:1,carve:1,x:0},
 ];
-function inside(point,poly){let v=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])v=!v;}return v;}
-function shapesFor(loops){
-  const outer=loops.filter(l=>!l.hole).map(l=>({points:l.points,shape:new THREE.Shape(l.points.map(p=>new THREE.Vector2(...p)))}));
-  for(const hole of loops.filter(l=>l.hole)){
-    const parent=outer.find(l=>inside(hole.points[0],l.points));
-    parent?.shape.holes.push(new THREE.Path(hole.points.map(p=>new THREE.Vector2(...p))));
-  }
-  return outer.map(o=>o.shape);
-}
 export async function createScene(host,{modelUrl,onReady,onFailure}) {
-  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,.05,60),group=new THREE.Group();scene.add(group);
-  scene.add(new THREE.AmbientLight(0xffffff,1.75));
-  const key=new THREE.DirectionalLight(0xfff0df,2.4);key.position.set(-3,4,7);scene.add(key);
-  const edge=new THREE.DirectionalLight(0xc5e4ed,1.4);edge.position.set(4,1,-1);scene.add(edge);
-  const loader=new THREE.TextureLoader();
-  let front,raw,grain,data;
-  try { [front,raw,grain,data]=await Promise.all([
-    loader.loadAsync('/artwork/front.webp'),loader.loadAsync('/artwork/raw.webp'),loader.loadAsync('/artwork/grain.webp'),
-    fetch('/artwork/contours.json').then(r=>{if(!r.ok)throw Error('Missing contours');return r.json();}),
-  ]); } catch(error) {renderer.dispose();front?.dispose();raw?.dispose();grain?.dispose();throw error;}
-  [front,raw,grain].forEach(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());});
-  const paint={value:1};
-  const face=new THREE.MeshStandardMaterial({map:front,roughness:.93,metalness:0});
-  face.onBeforeCompile=shader=>{
-    shader.uniforms.rawPhoto={value:raw};shader.uniforms.paintProgress=paint;
-    shader.fragmentShader='uniform sampler2D rawPhoto; uniform float paintProgress;\n'+shader.fragmentShader;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      vec4 rawColor = texture2D(rawPhoto, vMapUv);
-      float painted = 1.0 - smoothstep(paintProgress * 1.14 - 0.07, paintProgress * 1.14 + 0.01, vMapUv.x);
-      diffuseColor.rgb = mix(rawColor.rgb, diffuseColor.rgb, painted);`);
-  };
-  const sides=new THREE.MeshStandardMaterial({map:grain,color:0xbca584,roughness:.88});
-  const base=new THREE.Mesh(new THREE.BoxGeometry(4,2,.06),[sides,sides,sides,sides,face,sides]);
-  base.position.z=-.035;group.add(base);
-  const layers=[];
-  for(const level of data){
-    const shapes=shapesFor(level.loops);if(!shapes.length)continue;
-    const geometry=new THREE.ExtrudeGeometry(shapes,{depth:.027,bevelEnabled:false,steps:1,curveSegments:2});
-    const pos=geometry.getAttribute('position'),uv=geometry.getAttribute('uv');
-    for(let i=0;i<pos.count;i++)uv.setXY(i,pos.getX(i)/4+.5,pos.getY(i)/2+.5);
-    const mesh=new THREE.Mesh(geometry,[face,sides]);mesh.userData.level=level.level;mesh.position.z=(level.level-1)*.029;group.add(mesh);layers.push(mesh);
-  }
-  const border=new THREE.Group();group.add(border);
-  const borderMaterial=new THREE.MeshStandardMaterial({map:grain,color:0xc3a377,roughness:.62});
-  const frameParts=[];
-  for(const [w,h,x,y,dx,dy] of [[4.07,.035,0,1.025,0,1],[4.07,.035,0,-1.025,0,-1],[.035,2.02,-2.025,0,-1,0],[.035,2.02,2.025,0,1,0]]){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.24),borderMaterial);m.position.set(x,y,.05);m.userData={x,y,dx,dy};border.add(m);frameParts.push(m);
-  }
-  const plain=new THREE.Mesh(new THREE.BoxGeometry(4,2,.06),new THREE.MeshStandardMaterial({map:grain,roughness:.9}));plain.position.z=.19;group.add(plain);
-  const wire=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(4,2,.04)),new THREE.LineBasicMaterial({color:0xe6d6b8,transparent:true,opacity:.5}));group.add(wire);
-  let disposed=false,frame=0,last=0,visible=true,isDragging=false,px=0,py=0;
-  const state={progress:0,light:.35,explode:0,zoom:1,dragX:0,dragY:0,reduced:false,view:'scroll'};
-  const current={...beats[0]},target=new THREE.Vector3(),position=new THREE.Vector3();
-  let model;
-  if(modelUrl)try{const gltf=await new GLTFLoader().loadAsync(modelUrl);model=gltf.scene;const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());model.position.sub(box.getCenter(new THREE.Vector3()));const holder=new THREE.Group();holder.add(model);holder.scale.setScalar(4/Math.max(size.x,size.y,size.z));group.add(holder);[base,...layers,border,plain,wire].forEach(o=>o.visible=false);}catch{ /* Photographed relief remains available. */ }
-  host.appendChild(renderer.domElement);
-  const resize=new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);});resize.observe(host);
-  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});observer.observe(host);
-  const down=e=>{if(e.pointerType==='touch'&&!host.closest('.is-inspecting'))return;isDragging=true;px=e.clientX;py=e.clientY;host.setPointerCapture(e.pointerId);host.classList.add('is-dragging');};
-  const move=e=>{if(!isDragging)return;state.dragX=clamp(state.dragX+(e.clientX-px)*.005,-1.25,1.25);state.dragY=clamp(state.dragY+(e.clientY-py)*.004,-.55,.55);px=e.clientX;py=e.clientY;};
-  const up=()=>{isDragging=false;host.classList.remove('is-dragging');};
-  const lost=e=>{e.preventDefault();onFailure();};
-  host.addEventListener('pointerdown',down);host.addEventListener('pointermove',move);host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);host.addEventListener('lostpointercapture',up);renderer.domElement.addEventListener('webglcontextlost',lost);
-  let ready=false;
-  const render=time=>{
-    if(disposed)return;frame=requestAnimationFrame(render);
-    if(!visible||document.hidden||time-last<22)return;last=time;
-    const p=clamp(state.progress,0,1)*(beats.length-1),index=Math.min(beats.length-2,Math.floor(p)),mix=ease(p-index);
-    const desired={};for(const k of Object.keys(current))desired[k]=lerp(beats[index][k],beats[index+1][k],mix);
-    if(state.view==='front')Object.assign(desired,{a:0,e:0,z:1,x:0});
-    if(state.view==='depth')Object.assign(desired,{a:.82,e:.24,z:1.1,x:0});
-    if(state.view==='detail')Object.assign(desired,{a:-.16,e:.02,z:1.85,x:.65});
-    for(const k of Object.keys(current))current[k]=state.reduced?desired[k]:lerp(current[k],desired[k],.10);
-    const fov=THREE.MathUtils.degToRad(camera.fov),distance=Math.max(2.4/(Math.tan(fov/2)*camera.aspect),1.12/Math.tan(fov/2))/current.z/state.zoom;
-    const a=current.a+state.dragX,e=current.e+state.dragY;
-    target.set(current.x,0,.06);position.set(target.x+Math.sin(a)*distance,Math.sin(e)*distance,Math.cos(a)*Math.cos(e)*distance);camera.position.copy(position);camera.lookAt(target);
-    paint.value=current.paint;
-    if(!model){
-      plain.visible=current.cut<.98;plain.scale.x=Math.max(.001,1-current.cut);plain.position.x=-current.cut*2;
-      wire.visible=current.cut>.01&&current.cut<.99;wire.position.z=.20;wire.scale.x=Math.max(.001,current.cut);wire.position.x=(1-current.cut)*2;
-      layers.forEach(layer=>{const level=layer.userData.level;layer.position.z=(level-1)*(.029+Math.max(current.spread,state.explode)*.135);layer.position.y=Math.max(current.spread,state.explode)*.025*(level-3);layer.visible=current.cut>.02;});
-      frameParts.forEach(m=>{const n=1-current.frame;m.position.x=m.userData.x+m.userData.dx*n*1.7;m.position.y=m.userData.y+m.userData.dy*n*1.2;m.position.z=.05-n*.7;m.visible=current.frame>.01;});
-    }
-    key.position.x=-5+state.light*10;key.position.y=2+state.light*2;key.intensity=2.1+state.light;
-    renderer.render(scene,camera);if(!ready){ready=true;onReady();}
-  };frame=requestAnimationFrame(render);
-  return {state, reset(){state.dragX=0;state.dragY=0;state.zoom=1;state.explode=0;state.view='scroll';}, dispose(){
-    disposed=true;cancelAnimationFrame(frame);resize.disconnect();observer.disconnect();
-    host.removeEventListener('pointerdown',down);host.removeEventListener('pointermove',move);host.removeEventListener('pointerup',up);host.removeEventListener('pointercancel',up);host.removeEventListener('lostpointercapture',up);renderer.domElement.removeEventListener('webglcontextlost',lost);
-    const geometries=new Set(),materials=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m));});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());[front,raw,grain].forEach(t=>t.dispose());renderer.dispose();renderer.domElement.remove();
-  }};
+ const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
+ renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(30,1,.05,60),group=new THREE.Group();scene.add(group);scene.add(new THREE.AmbientLight(0xffffff,2.1));
+ const key=new THREE.DirectionalLight(0xfffaf4,1.2);key.position.set(-2,3,6);scene.add(key);
+ const rim=new THREE.DirectionalLight(0xe4f0ff,.45);rim.position.set(3,1,3);scene.add(rim);
+ const loader=new THREE.TextureLoader(),paths=['/artwork/front.webp','/artwork/raw.webp','/materials/wood-color.webp','/materials/wood-normal.webp','/materials/wood-roughness.webp'];
+ const loaded=await Promise.allSettled([...paths.map(p=>loader.loadAsync(p)),fetch('/artwork/surface.json').then(r=>{if(!r.ok)throw Error('Missing surface');return r.json();})]);
+ if(loaded.some(r=>r.status==='rejected')){loaded.forEach(r=>{if(r.status==='fulfilled'&&r.value?.isTexture)r.value.dispose();});renderer.dispose();throw Error('Unable to load artwork');}
+ const [front,raw,wood,normal,roughness,data]=loaded.map(r=>r.value);
+ [front,raw,wood].forEach(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());});
+ const paint={value:1},carve={value:1},light={value:new THREE.Vector2(.35,.55)};
+ // A continuous photographic surface avoids fabricated outlines and visible contour seams.
+ const face=new THREE.MeshBasicMaterial({map:front,toneMapped:false});
+ face.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{rawPhoto:{value:raw},woodPhoto:{value:wood},paintProgress:paint,carveProgress:carve,lightPosition:light});
+  shader.vertexShader='uniform float carveProgress;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z *= smoothstep(0.0, 0.8, carveProgress);');
+  shader.fragmentShader='uniform sampler2D rawPhoto; uniform sampler2D woodPhoto; uniform float paintProgress; uniform float carveProgress; uniform vec2 lightPosition;\n'+shader.fragmentShader;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   vec3 rawColor = texture2D(rawPhoto, vMapUv).rgb;
+   vec3 timber = texture2D(woodPhoto, vec2(vMapUv.x, vMapUv.y * .5)).rgb;
+   float shaped = 1.0 - smoothstep(carveProgress * 1.3 - .15, carveProgress * 1.3 + .06, vMapUv.x);
+   float painted = 1.0 - smoothstep(paintProgress * 1.3 - .15, paintProgress * 1.3 + .06, vMapUv.x);
+   diffuseColor.rgb = mix(mix(timber, rawColor, shaped), diffuseColor.rgb, painted);
+   float sweep = exp(-pow((vMapUv.x-lightPosition.x)*2.4,2.0)-pow((vMapUv.y-lightPosition.y)*1.8,2.0));
+   diffuseColor.rgb *= .97 + sweep * .065;`);
+ };
+ const geometry=new THREE.PlaneGeometry(4,2,data.width-1,data.height-1),positions=geometry.getAttribute('position');
+ for(let i=0;i<positions.count;i++)positions.setZ(i,data.heights[i]*.045);
+ geometry.computeVertexNormals();const surface=new THREE.Mesh(geometry,face);group.add(surface);
+ const timber=new THREE.MeshStandardMaterial({map:wood,normalMap:normal,normalScale:new THREE.Vector2(.16,.16),roughnessMap:roughness,roughness:.8});
+ const backing=new THREE.Mesh(new THREE.BoxGeometry(4,2,.035),timber);backing.position.z=-.021;group.add(backing);
+ const frameGroup=new THREE.Group();group.add(frameGroup);const frameParts=[];
+ for(const [w,h,x,y,dx,dy] of [[4.046,.023,0,1.012,0,1],[4.046,.023,0,-1.012,0,-1],[.023,2,-2.012,0,-1,0],[.023,2,2.012,0,1,0]]){
+  const material=timber.clone(),texture=wood.clone();texture.needsUpdate=true;
+  if(h>w){texture.rotation=Math.PI/2;texture.center.set(.5,.5);}material.map=texture;material.transparent=true;
+  const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,.065),material);part.userData={x,y,dx,dy};frameParts.push(part);frameGroup.add(part);
+ }
+ let custom;
+ if(modelUrl)try{const gltf=await new GLTFLoader().loadAsync(modelUrl);custom=gltf.scene;const box=new THREE.Box3().setFromObject(custom),size=box.getSize(new THREE.Vector3());custom.position.sub(box.getCenter(new THREE.Vector3()));const holder=new THREE.Group();holder.add(custom);holder.scale.setScalar(4/Math.max(size.x,size.y,size.z));group.add(holder);surface.visible=false;backing.visible=false;frameGroup.visible=false;}catch{}
+ host.appendChild(renderer.domElement);
+ const state={progress:0,reduced:false},current={...beats[0]},pointer={x:0,y:0},smooth={x:0,y:0};
+ let disposed=false,frame=0,last=0,visible=true,ready=false;
+ const resize=new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);});resize.observe(host);
+ const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});observer.observe(host);
+ const move=e=>{if(e.pointerType==='touch'||state.reduced)return;const b=host.getBoundingClientRect();pointer.x=clamp((e.clientX-b.left)/b.width*2-1,-1,1);pointer.y=clamp((e.clientY-b.top)/b.height*2-1,-1,1);};
+ const leave=()=>{pointer.x=0;pointer.y=0;};const lost=e=>{e.preventDefault();onFailure();};
+ host.addEventListener('pointermove',move);host.addEventListener('pointerleave',leave);renderer.domElement.addEventListener('webglcontextlost',lost);
+ const render=time=>{
+  if(disposed)return;frame=requestAnimationFrame(render);if(!visible||document.hidden||time-last<16)return;last=time;
+  const p=clamp(state.progress,0,1)*7,index=Math.min(6,Math.floor(p)),mix=ease(p-index);
+  for(const k of Object.keys(current)){const v=lerp(beats[index][k],beats[index+1][k],mix);current[k]=state.reduced?v:lerp(current[k],v,.12);}
+  smooth.x=lerp(smooth.x,state.reduced?0:pointer.x,.065);smooth.y=lerp(smooth.y,state.reduced?0:pointer.y,.065);
+  const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov)/2),distance=Math.max((camera.aspect<1?2.12:2.48)/(tangent*camera.aspect),1.25/tangent)/current.z;
+  const a=current.a+smooth.x*.065,e=current.e-smooth.y*.04;
+  camera.position.set(current.x+Math.sin(a)*distance,Math.sin(e)*distance,Math.cos(a)*Math.cos(e)*distance);camera.lookAt(current.x,0,0);
+  paint.value=current.paint;carve.value=current.carve;light.value.set(.35+smooth.x*.25+current.a*.4,.55-smooth.y*.1);key.position.x=-2+smooth.x*3;
+  if(!custom)frameParts.forEach(part=>{const out=1-current.frame;part.position.set(part.userData.x+part.userData.dx*out*.35,part.userData.y+part.userData.dy*out*.25,-.01-out*.1);part.scale.setScalar(.9+.1*current.frame);part.visible=current.frame>.015;part.material.opacity=current.frame;});
+  renderer.render(scene,camera);if(!ready){ready=true;onReady();}
+ };frame=requestAnimationFrame(render);
+ return {state,reset:leave,dispose(){
+  disposed=true;cancelAnimationFrame(frame);resize.disconnect();observer.disconnect();host.removeEventListener('pointermove',move);host.removeEventListener('pointerleave',leave);renderer.domElement.removeEventListener('webglcontextlost',lost);
+  const geometries=new Set(),materials=new Set(),textures=new Set([front,raw,wood,normal,roughness]);
+  scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{materials.add(m);Object.values(m).forEach(v=>{if(v?.isTexture)textures.add(v);});});});
+  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer.domElement.remove();
+ }};
 }

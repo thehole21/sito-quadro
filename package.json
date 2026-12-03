@@ -1,5 +1,5 @@
 {
-  "name": "strati-quadro",
+  "name": "jofa-studio",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -20,6 +20,10 @@
     "vite": "7.3.7",
     "sharp": "0.34.5"
   },
-  "overrides": { "rollup": "4.67.4" },
-  "engines": { "node": ">=22.12.0" }
+  "overrides": {
+    "rollup": "4.67.4"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
 }
