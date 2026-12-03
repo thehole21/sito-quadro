@@ -1,49 +1,51 @@
 # STRATI — sito-quadro
 
-Landing editoriale in italiano per quadri d’arredamento in legno 100 × 200 cm. React + Vite, Three.js e GSAP ScrollTrigger; server Node.js incluso. Nome STRATI provvisorio.
+Sito React + Vite, Three.js e GSAP ScrollTrigger per il quadro in legno 100 × 200 cm. STRATI è un nome provvisorio.
 
 ## Avvio
 
-Node.js 22.12 o superiore.
+Node.js 22.12 o superiore:
 
-```bash
+```sh
 npm ci
 npm run dev
 ```
 
-```bash
+Per la build e il server Node.js:
+
+```sh
 npm run check
 npm run build
 npm start
 ```
 
-Il server Node serve `dist/` su http://127.0.0.1:3000 (porta configurabile con `PORT`). `npm run preview` permette di controllare la build con Vite.
-
-## Vercel
-
-Importare `thehole21/sito-quadro`. Preset **Vite**, build **npm run build**, directory output **dist**. La configurazione è già in `vercel.json`. Non occorrono database, chiavi o variabili d’ambiente. Il sito non è stato pubblicato automaticamente.
-
-## Identità e contatti
-
-Modificare `src/config.js`: `brand`, `email` e/o `whatsapp` (numero completo internazionale, solo cifre). Aggiornare anche titolo e descrizione di `index.html` al nome definitivo. In assenza di recapiti il sito permette di preparare e copiare una richiesta, dichiarando esplicitamente che non viene inviata. Non raccoglie dati su un server e non simula acquisti o pagamenti. Email e WhatsApp, quando configurati, aprono la richiesta nel servizio scelto; l’invio resta al visitatore. Prezzo e disponibilità non sono inventati.
-
-## Sostituire il 3D
-
-1. Aggiungere il modello a `public/models/quadro.glb`.
-2. Impostare `modelUrl: '/models/quadro.glb'` in `src/config.js`.
-3. Orientare il modello con fronte verso +Z, larghezza lungo X e altezza lungo Y. Il loader centra il modello e ne normalizza la dimensione maggiore a 4 unità.
-
-Il modello procedurale attuale interpreta le forme nelle fotografie, non è una scansione fedele. In caso di errore del GLB resta visibile la geometria procedurale. L’apertura separata degli strati si applica al modello procedurale; per un GLB composto servirebbe una mappatura dei suoi nodi. La camera, la luce e l’orbita funzionano anche col GLB.
+Il server serve dist su http://127.0.0.1:3000 (PORT configurabile).
+Vercel: preset Vite, build npm run build, output dist. Nessun database necessario.
 
 ## Esperienza
 
-- Quattro capitoli sincronizzati con lo scroll e camera orbitante.
-- Controlli luce e apertura strati; movimento leggero al puntatore.
-- Sei fotografie originali ottimizzate WebP, galleria con dialog nativo e frecce da tastiera.
-- Richiesta opera locale, copiable, senza invii o registrazione di dati.
-- Layout mobile, focus visibile, navigazione da tastiera, gestione Escape e ritorno focus.
-- `prefers-reduced-motion`: capitoli leggibili in successione senza scrollytelling.
-- Fallback fotografico se WebGL non è disponibile; rendering sospeso fuori viewport e a scheda nascosta; pixel ratio e frequenza limitati.
-- Font Google con fallback locale di sistema; nessuna analitica.
+Sfondo nero, quadro centrale, otto capitoli sincronizzati con lo scroll: opera, rilievi, dettaglio, materia, taglio, incastro, colore e cornice. La camera cambia posizione; le sagome si separano e si ricompongono; la colorazione attraversa la superficie e la cornice si assembla.
 
-Le foto in `public/images` provengono dal materiale fornito dal proprietario. La loro presenza in questa repository pubblica le rende pubblicamente accessibili.
+Controlli di rotazione, luce, zoom, vista frontale/laterale ed esplosione degli strati. Su touch la rotazione si abilita esplicitamente per conservare lo scorrimento. Fotografie originali ingrandibili, dettagli selezionabili e ambientazione diurna/serale.
+
+La preferenza di movimento ridotto mostra le fasi in successione statica. WebGL non disponibile: resta una fotografia. Il rendering si sospende fuori viewport e a scheda nascosta; pixel ratio e frequenza sono limitati.
+
+## Come nasce il 3D
+
+Le foto fornite sono corrette in prospettiva in public/artwork/front.webp e raw.webp. scripts/build-artwork.mjs ricava contorni da una mappa tonale filtrata, poi src/scene.js estrude le sagome con fori e applica le fotografie come texture. I bordi usano una porzione del legno originale.
+
+Forme e colori derivano dalle fotografie. Gli spessori sono stimati: non è una scansione metrica né un modello per fabbricazione. Anche i movimenti delle lavorazioni sono illustrativi. La pagina espone questa distinzione nelle informazioni sulla vista 3D.
+
+Per rigenerare gli asset passando la cartella degli originali:
+
+```sh
+node scripts/build-artwork.mjs /percorso/foto
+```
+
+Un futuro modello può essere inserito in public/models/quadro.glb e configurato tramite modelUrl in src/config.js. Fronte verso +Z, larghezza X, altezza Y. Viene centrato e scalato automaticamente. Il modello GLB sostituisce la ricostruzione; per animarne le singole fasi occorre associare i suoi nodi alle parti. Se non si carica resta la ricostruzione fotografica.
+
+## Contatti
+
+src/config.js contiene brand, email, whatsapp e modelUrl. Aggiornare anche i metadati in index.html quando il brand sarà definitivo. Senza recapiti la richiesta si può copiare, ma non viene inviata. Non sono inventati prezzi, disponibilità o testimonianze.
+
+Le immagini provengono dal materiale del proprietario. Il font Hanken Grotesk usa Google Fonts con fallback di sistema. I moduli di motion in public/taste sono copie inalterate del kit design-taste-frontend.
