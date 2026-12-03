@@ -25,8 +25,7 @@ function App(){
   const [chapter,setChapter]=useState(0),[ready,setReady]=useState(false),[failed,setFailed]=useState(false);
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
   const staticMode=reduced;
-  const [menu,setMenu]=useState(false),[modal,setModal]=useState(null),[room,setRoom]=useState('Soggiorno'),[notes,setNotes]=useState(''),[copied,setCopied]=useState(false),[evening,setEvening]=useState(false);
-  const request=`Ciao! Vorrei informazioni sul quadro in legno 100 × 200 cm. Lo immagino in: ${room}.${notes.trim()?'\n'+notes.trim():''}\nVorrei conoscere prezzo, disponibilità e modalità di consegna.`;
+  const [menu,setMenu]=useState(false),[modal,setModal]=useState(null),[room,setRoom]=useState('Soggiorno'),[submission,setSubmission]=useState('idle'),[evening,setEvening]=useState(false);
 
   useEffect(()=>{
     let active=true;
@@ -57,8 +56,24 @@ function App(){
   },[modal?.type]);
   function jump(index){setMenu(false);reset();if(staticMode){document.getElementById(index===0?'opera':`static-${index}`)?.scrollIntoView();return;}const distance=journey.current.offsetHeight-innerHeight;window.scrollTo({top:journey.current.offsetTop+distance*index/7,behavior:reduced?'instant':'smooth'});}
   function reset(){scene.current?.reset();}
-  function inquiry(){setCopied(false);setModal({type:'request'});setMenu(false);}
-  async function copy(){try{await navigator.clipboard.writeText(request);setCopied(true);}catch{const field=document.getElementById('request-text');field?.focus();field?.select();}}
+  function inquiry(){setSubmission('idle');setModal({type:'request'});setMenu(false);}
+  async function submitRequest(event){
+    event.preventDefault();
+    if(submission==='sending'||submission==='success')return;
+    setSubmission('sending');
+    try{
+      const response=await fetch(config.formEndpoint,{method:'POST',body:new FormData(event.currentTarget),headers:{Accept:'application/json'}});
+      if(!response.ok){
+        console.error('Formspree rejected the information request',response.status);
+        setSubmission('error');
+        return;
+      }
+      setSubmission('success');
+    }catch(error){
+      console.error('Unable to send the information request',error);
+      setSubmission('error');
+    }
+  }
   function showPhoto(src,title){setModal({type:'photo',src,title});}
 
   return <>
@@ -94,7 +109,7 @@ function App(){
       <footer className="closing" id="contatto"><div className="wrap"><div className="closing-main"><span className="chapter-kicker">Il tuo prossimo quadro</span><h2>Fai spazio<br/>alla materia.</h2><button className="btn btn--primary" onClick={inquiry}>Richiedi informazioni<Icon name="plus"/></button></div><div className="footer-row"><span className="wordmark"><img className="brand-logo" src="/brand/jofa-studio.webp" alt={config.brand} width="1044" height="198"/></span></div></div></footer>
     </main>
     {modal&&<dialog ref={dialog} className={`modal modal-${modal.type}`} aria-labelledby="modal-title" onCancel={()=>setModal(null)} onClick={e=>{if(e.target===e.currentTarget)setModal(null);}}><button className="icon-button modal-close" aria-label="Chiudi finestra" onClick={()=>setModal(null)}><Icon name="close"/></button>
-      {modal.type==='photo'?<><h2 id="modal-title" className="sr-only">{modal.title}</h2><img className="lightbox-image" src={modal.src} alt={modal.title}/></>:modal.type==='about'?<div className="modal-body"><h2 id="modal-title">Il quadro in 3D.</h2><p>La vista usa le fotografie originali dell’opera, corrette in prospettiva. I contorni dei rilievi sono ricavati dall’immagine; gli spessori e i movimenti delle fasi di lavorazione sono ricostruzioni visive, non misure tecniche.</p><p>Il formato dichiarato del quadro è 100 × 200 cm. Le fotografie di dettaglio mostrano il prodotto reale. Le ambientazioni giorno e sera sono rielaborazioni della stessa fotografia con assistenza IA.</p></div>:<div className="modal-body"><h2 id="modal-title">Il quadro,<br/>nel tuo spazio.</h2><p>Prepara una richiesta su prezzo, disponibilità e consegna.</p><label htmlFor="room">Ambiente</label><select id="room" value={room} onChange={e=>{setRoom(e.target.value);setCopied(false);}}><option>Soggiorno</option><option>Studio</option><option>Ingresso</option><option>Spazio professionale</option><option>Altro ambiente</option></select><label htmlFor="notes">Dettagli e domande</label><textarea id="notes" rows="3" maxLength="1500" value={notes} onChange={e=>{setNotes(e.target.value);setCopied(false);}} placeholder="Dimensioni della parete, colori della stanza…"/>{config.email?<a className="btn btn--primary" href={`mailto:${config.email}?subject=${encodeURIComponent('Informazioni quadro')}&body=${encodeURIComponent(request)}`}>Apri la richiesta via email</a>:config.whatsapp?<a className="btn btn--primary" href={`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(request)}`} target="_blank" rel="noreferrer">Apri la richiesta su WhatsApp</a>:<><p className="form-note">I recapiti non sono ancora disponibili. Puoi copiare la richiesta: questa pagina non invia messaggi.</p><label htmlFor="request-text">La tua richiesta</label><textarea id="request-text" readOnly rows="4" value={request}/><button className="btn btn--primary" onClick={copy}>{copied?'Richiesta copiata':'Copia la richiesta'}</button><p className="form-status" role="status">{copied?'Il testo è negli appunti.':'Puoi anche selezionare e copiare il testo.'}</p></>}</div>}
+      {modal.type==='photo'?<><h2 id="modal-title" className="sr-only">{modal.title}</h2><img className="lightbox-image" src={modal.src} alt={modal.title}/></>:modal.type==='about'?<div className="modal-body"><h2 id="modal-title">Il quadro in 3D.</h2><p>La vista usa le fotografie originali dell’opera, corrette in prospettiva. I contorni dei rilievi sono ricavati dall’immagine; gli spessori e i movimenti delle fasi di lavorazione sono ricostruzioni visive, non misure tecniche.</p><p>Il formato dichiarato del quadro è 100 × 200 cm. Le fotografie di dettaglio mostrano il prodotto reale. Le ambientazioni giorno e sera sono rielaborazioni della stessa fotografia con assistenza IA.</p></div>:<div className="request-content"><div className="request-heading"><span className="request-eyebrow">JOFA STUDIO · RICHIESTA DIRETTA</span><h2 id="modal-title">Il quadro,<br/>nel tuo spazio.</h2><p>Raccontaci dove lo immagini. Ti ricontatteremo via email.</p></div><form className="request-form" action={config.formEndpoint} method="POST" onSubmit={submitRequest}><input type="hidden" name="_subject" value="Richiesta informazioni · JoFa Studio"/><label className="request-field"><span>Nome</span><input name="nome" type="text" autoComplete="name" placeholder="Il tuo nome" required/></label><label className="request-field"><span>Email</span><input name="email" type="email" autoComplete="email" placeholder="nome@email.it" required/></label><label className="request-field request-field--room"><span>Dove immagini il quadro?</span><select name="ambiente" value={room} onChange={e=>setRoom(e.target.value)}><option>Soggiorno</option><option>Studio</option><option>Ingresso</option><option>Spazio professionale</option><option>Altro ambiente</option></select></label><label className="request-field request-field--message"><span>Dettagli <small>facoltativo</small></span><textarea name="messaggio" rows="2" maxLength="1500" placeholder="Dimensioni della parete, colori o domande…"/></label><button className="btn btn--primary request-submit" type="submit" disabled={submission==='sending'||submission==='success'}>{submission==='sending'?'Invio in corso…':submission==='success'?'Richiesta inviata':'Invia la richiesta'}<Icon name="plus"/></button><p className={`request-status request-status--${submission}`} role={submission==='error'?'alert':'status'} aria-live="polite">{submission==='success'?'Richiesta inviata. Ti risponderemo all’indirizzo indicato.':submission==='error'?'Invio non riuscito. Controlla la connessione e riprova.':''}</p></form></div>}
     </dialog>}
   </>;
 }

@@ -36,3 +36,29 @@
 .motion-study{height:200svh}.motion-study-static{height:auto}
 .space-section{height:100svh;min-height:760px;padding:72px 0}.space-section>.wrap{height:100%;display:flex;flex-direction:column}.space-section .section-head{flex:0 0 auto;margin-bottom:32px}.room-photo.room-comparison{flex:1;min-height:0;aspect-ratio:auto;background:#080809}.room-comparison img{object-fit:contain}.room-comparison figcaption{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#0004;padding:6px 12px;border-radius:20px}
 @media(max-width:760px){.theatre-inner{width:calc(100% - 32px)}.space-section{height:100svh;min-height:640px;padding:64px 0 42px}.room-comparison figcaption{bottom:12px;font-size:9px}.motion-study .section-head{display:block}}
+.modal-request{width:min(560px,calc(100vw - 28px));max-width:560px;max-height:calc(100dvh - 24px);padding:30px;background:#141719;border:1px solid #ffffff24;border-radius:24px;overflow:hidden;box-shadow:0 24px 80px #000b}
+.modal-request .modal-close{top:16px;right:16px;background:#202426;border-color:#ffffff20}
+.request-content{display:grid;gap:20px}
+.request-heading{padding-right:36px}
+.request-eyebrow{display:block;margin-bottom:12px;color:#b6d6ca;font-size:10px;font-weight:600;letter-spacing:.14em}
+.request-heading h2{font-size:38px;line-height:1.02;letter-spacing:-.055em}
+.request-heading>p{margin-top:10px;color:#a1a1a6;font-size:14px;line-height:1.45}
+.request-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 12px}
+.request-field{display:grid;min-width:0;gap:7px;color:#d9dcda;font-size:12px}
+.request-field--room,.request-field--message{grid-column:1/-1}
+.request-field small{color:#858b88;font-size:11px}
+.request-field input,.request-field select,.request-field textarea{width:100%;min-width:0;border:1px solid #ffffff20;border-radius:10px;background:#1e2221;color:#f5f5f7;font-size:14px}
+.request-field input,.request-field select{height:44px;padding:0 12px}
+.request-field textarea{height:66px;padding:10px 12px;resize:none;line-height:1.45}
+.request-field input::placeholder,.request-field textarea::placeholder{color:#777e7a}
+.request-field input:focus,.request-field select:focus,.request-field textarea:focus{border-color:#b6d6ca}
+.request-submit{grid-column:1/-1;width:100%;min-height:48px;justify-content:space-between;margin-top:1px;padding:0 18px;border-radius:11px;background:#b6d6ca;color:#101312;font-size:14px;transition:transform .18s var(--ease),background .18s}
+.request-submit:hover:not(:disabled){transform:translateY(-2px);background:#c9e2d7}
+.request-submit:active:not(:disabled){transform:translateY(0)}
+.request-submit:disabled{opacity:.72}
+.request-status{grid-column:1/-1;margin:0;color:#b6d6ca;font-size:12px;line-height:1.4}
+.request-status--error{color:#ffaaa0}
+@media(max-width:500px){.modal-request{width:calc(100vw - 24px);max-height:calc(100dvh - 20px);padding:22px 18px;border-radius:20px}.request-content{gap:16px}.request-heading h2{font-size:32px}.request-heading>p{font-size:13px}.request-form{gap:11px 9px}.request-field{font-size:11px}.request-field input,.request-field select{height:42px;padding:0 10px;font-size:13px}.request-field textarea{height:62px;padding:9px 10px;font-size:13px}.request-submit{min-height:46px}}
+@media(max-height:680px){.modal-request{padding-top:18px;padding-bottom:18px}.request-content{gap:12px}.request-eyebrow{margin-bottom:8px}.request-heading h2{font-size:30px}.request-heading>p{margin-top:7px;font-size:12px}.request-form{gap:8px 10px}.request-field{gap:5px}.request-field input,.request-field select{height:40px}.request-field textarea{height:54px}.request-submit{min-height:42px}}
+.request-field textarea{overflow-y:auto;scrollbar-width:none}
+.request-field textarea::-webkit-scrollbar{display:none}
