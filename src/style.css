@@ -62,3 +62,19 @@
 @media(max-height:680px){.modal-request{padding-top:18px;padding-bottom:18px}.request-content{gap:12px}.request-eyebrow{margin-bottom:8px}.request-heading h2{font-size:30px}.request-heading>p{margin-top:7px;font-size:12px}.request-form{gap:8px 10px}.request-field{gap:5px}.request-field input,.request-field select{height:40px}.request-field textarea{height:54px}.request-submit{min-height:42px}}
 .request-field textarea{overflow-y:auto;scrollbar-width:none}
 .request-field textarea::-webkit-scrollbar{display:none}
+@media(max-width:760px){
+  .theatre{min-height:100svh}
+  .space-section{height:auto;min-height:0;padding:48px 0 32px}
+  .space-section>.wrap{height:auto}
+  .space-section .section-head{margin-bottom:20px}
+  .room-photo.room-comparison{flex:0 0 auto;height:auto;aspect-ratio:3/2}
+  .room-comparison img{object-fit:cover}
+  .room-switch{margin-top:16px}
+  .statement-section{min-height:0;padding:40px 0 28px;align-items:flex-start}
+  .specs{margin-top:26px;gap:16px}
+  .specs>div{padding-top:14px}
+  .specs p{font-size:20px;margin-top:6px}
+  .closing{min-height:0;padding:56px 0 24px}
+  .closing>.wrap{min-height:0;gap:48px}
+  .closing-main{padding:24px 0 32px}
+}
